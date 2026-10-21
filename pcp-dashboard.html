@@ -1,0 +1,1100 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Santana Textiles - Plano Operacional (2026–2100)</title>
+    <!-- Bibliotecas para exportação (carregadas antes do </head>) -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <style>
+        :root {
+            --bg: #f8f9fa;
+            --card-bg: #ffffff;
+            --text: #2c3e50;
+            --text-secondary: #7f8c8d;
+            --border: #dfe4ea;
+            --primary: #2c3e50;
+            --secondary: #3498db;
+            --accent: #e74c3c;
+            --success: #2ecc71;
+            --warning: #f39c12;
+            --dark-bg: #1a252f;
+            --dark-card: #2d3748;
+            --dark-text: #e2e8f0;
+            --dark-border: #4a5568;
+            --day-bg: #ffffff;
+            --day-hover: #eef5fb;
+            --holiday-bg: #fdf2f8;
+            --holiday-text: #c53030;
+            --weekend-bg: #f0f7ff;
+        }
+
+        [data-theme="dark"] {
+            --bg: #1a252f;
+            --card-bg: #2d3748;
+            --text: #e2e8f0;
+            --text-secondary: #a0aec0;
+            --border: #4a5568;
+            --day-bg: #2d3748;
+            --day-hover: #3a455a;
+            --holiday-bg: #4a1e2d;
+            --holiday-text: #f56565;
+            --weekend-bg: #1e293b;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background-color: var(--bg);
+            color: var(--text);
+            padding: 12px;
+            transition: background-color 0.3s, color 0.3s;
+        }
+
+        .dashboard-container {
+            max-width: 100%;
+            margin: 0 auto;
+            background: var(--card-bg);
+            border-radius: 16px;
+            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.1);
+            overflow: hidden;
+        }
+
+        /* === HEADER === */
+        .header-bar {
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            color: white;
+            padding: 16px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+
+        .header-left {
+            display: flex;
+            align-items: center;
+            gap: 20px;
+        }
+
+        .logo-title {
+            font-size: 1.9rem;
+            font-weight: 700;
+            letter-spacing: 1px;
+        }
+
+        .header-right {
+            display: flex;
+            flex-direction: column;
+            align-items: flex-end;
+            gap: 12px;
+        }
+
+        .export-buttons {
+            display: flex;
+            gap: 10px;
+        }
+
+        .export-btn {
+            padding: 6px 12px;
+            border: none;
+            border-radius: 6px;
+            background: rgba(255,255,255,0.2);
+            color: white;
+            cursor: pointer;
+            font-size: 0.85rem;
+            transition: all 0.2s;
+        }
+
+        .export-btn:hover {
+            background: rgba(255,255,255,0.3);
+        }
+
+        /* Seletor de ano/mês com texto preto */
+        .month-selector-inline {
+            display: flex;
+            gap: 12px;
+            font-size: 0.9rem;
+        }
+
+        .selector-group {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .selector-group label {
+            font-weight: 500;
+            color: white;
+        }
+
+        .selector-group select {
+            padding: 4px 8px;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+            background: white;
+            color: #000;
+            font-size: 0.9rem;
+            cursor: pointer;
+            transition: border-color 0.3s;
+        }
+
+        .selector-group select:focus {
+            border-color: var(--primary);
+            outline: none;
+        }
+
+        /* Título central */
+        .page-title {
+            text-align: center;
+            font-size: 2.4rem;
+            font-weight: 800;
+            color: var(--text);
+            margin: 16px 0;
+            letter-spacing: 3px;
+            opacity: 0.9;
+        }
+
+        /* Calendário */
+        .calendar-main-area {
+            padding: 20px;
+            background: var(--card-bg);
+            border-radius: 12px;
+            margin: 0 20px;
+        }
+
+        .weekdays-header {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            gap: 6px;
+            margin-bottom: 12px;
+        }
+
+        .weekday {
+            padding: 10px 6px;
+            text-align: center;
+            font-weight: 600;
+            border-radius: 6px;
+            color: white;
+            text-transform: lowercase;
+            font-size: 0.9rem;
+        }
+
+        .weekday-dom { background: var(--accent); }
+        .weekday-sab { background: #8e44ad; }
+        .weekday-seg, .weekday-ter, .weekday-qua, .weekday-qui, .weekday-sex { background: var(--secondary); }
+
+        .calendar-grid {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            gap: 8px;
+        }
+
+        .calendar-cell {
+            height: 90px;
+            background: var(--day-bg);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 6px;
+            display: flex;
+            flex-direction: column;
+            justify-content: flex-start;
+            align-items: flex-start;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .calendar-cell:hover {
+            background: var(--day-hover);
+            transform: translateY(-2px);
+            box-shadow: 0 4px 8px rgba(0,0,0,0.05);
+        }
+
+        .calendar-cell.weekend { background: var(--weekend-bg); }
+        .calendar-cell.holiday { background: var(--holiday-bg); border-left: 4px solid var(--accent); }
+
+        .calendar-cell.day-number {
+            font-weight: 700;
+            font-size: 0.95rem;
+            position: absolute;
+            top: 6px;
+            left: 6px;
+            background: var(--primary);
+            color: white;
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .calendar-cell.note {
+            font-size: 0.75rem;
+            margin-top: 26px;
+            line-height: 1.3;
+            white-space: pre-wrap;
+            word-break: break-word;
+            max-height: 40px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        /* Estoque */
+        .stock-section {
+            background: var(--card-bg);
+            border-radius: 12px;
+            padding: 16px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+
+        .stock-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+
+        .stock-title {
+            font-size: 1.2rem;
+            font-weight: 700;
+            color: var(--text);
+        }
+
+        .stock-legend {
+            display: flex;
+            gap: 16px;
+            flex-wrap: wrap;
+            align-items: center;
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 0.85rem;
+        }
+
+        .legend-color {
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+        }
+
+        .status-alto { background: var(--primary); }
+        .status-normal { background: var(--secondary); }
+        .status-baixo { background: var(--accent); }
+        .status-parada {
+            background: var(--card-bg);
+            border: 1px solid var(--border);
+            position: relative;
+        }
+        .status-parada::after {
+            content: "☹";
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 0.8rem;
+        }
+
+        .stock-grid {
+            display: grid;
+            grid-template-columns: 220px repeat(31, 28px);
+            gap: 4px;
+            font-size: 0.7rem;
+        }
+
+        .stock-row {
+            display: contents;
+        }
+
+        .stock-material-cell {
+            padding: 6px 8px;
+            text-align: left;
+            background: var(--card-bg);
+            border: 1px solid var(--border);
+            font-weight: 500;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .stock-day-cell {
+            padding: 4px;
+            background: var(--card-bg);
+            border: 1px solid var(--border);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .stock-status {
+            width: 14px;
+            height: 14px;
+            border-radius: 50%;
+            cursor: pointer;
+            transition: transform 0.2s;
+        }
+
+        .stock-status:hover {
+            transform: scale(1.3);
+        }
+
+        .stock-values-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.8rem;
+            margin-top: 12px;
+        }
+
+        .stock-values-table th,
+        .stock-values-table td {
+            border: 1px solid var(--border);
+            padding: 8px 6px;
+            text-align: right;
+        }
+
+        .stock-values-table th {
+            background: var(--primary);
+            color: white;
+            font-weight: 600;
+        }
+
+        .stock-values-table tr:nth-child(even) {
+            background: #f8f9fa;
+        }
+
+        .verse-section {
+            background: var(--card-bg);
+            border-radius: 12px;
+            padding: 16px;
+            text-align: center;
+            font-style: italic;
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+            margin-top: 12px;
+        }
+
+        /* Modal */
+        .modal {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(0,0,0,0.6);
+            z-index: 1000;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .modal-content {
+            background: var(--card-bg);
+            border-radius: 12px;
+            width: 95%;
+            max-width: 500px;
+            padding: 24px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 16px;
+            padding-bottom: 12px;
+            border-bottom: 2px solid var(--secondary);
+        }
+
+        .modal-title {
+            font-size: 1.4rem;
+            font-weight: 700;
+            color: var(--text);
+        }
+
+        .close-modal {
+            font-size: 1.8rem;
+            cursor: pointer;
+            color: var(--text-secondary);
+            transition: color 0.3s;
+        }
+        .close-modal:hover { color: var(--text); }
+
+        textarea#noteTextarea {
+            width: 100%;
+            height: 100px;
+            padding: 12px;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            font-size: 1rem;
+            resize: vertical;
+            background: var(--card-bg);
+            color: var(--text);
+        }
+
+        .modal-footer {
+            display: flex;
+            justify-content: flex-end;
+            gap: 12px;
+        }
+
+        button.btn {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 8px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        button.btn-primary {
+            background: var(--secondary);
+            color: white;
+        }
+        button.btn-primary:hover {
+            background: #2980b9;
+        }
+
+        button.btn-secondary {
+            background: var(--border);
+            color: var(--text);
+        }
+        button.btn-secondary:hover {
+            background: #cbd5e1;
+        }
+
+        @media (max-width: 768px) {
+            .header-bar {
+                flex-direction: column;
+                align-items: stretch;
+            }
+            .header-left, .header-right {
+                width: 100%;
+                flex-direction: row;
+                justify-content: space-between;
+                align-items: center;
+            }
+            .month-selector-inline {
+                flex-wrap: wrap;
+            }
+            .page-title {
+                font-size: 2.0rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="dashboard-container">
+        <!-- Header -->
+        <div class="header-bar">
+            <div class="header-left">
+                <div class="logo-title">SANTANA TEXTILES</div>
+            </div>
+
+            <div class="header-right">
+                <div class="export-buttons">
+                    <button class="export-btn" id="exportXlsx">Exportar XLSX</button>
+                    <button class="export-btn" id="exportPdf">Exportar PDF</button>
+                    <button class="export-btn" id="backupBtn">Backup</button>
+                    <button class="export-btn" id="restoreBtn">Restaurar</button> <!-- ✅ Botão Restaurar adicionado -->
+                    <button class="export-btn" id="resetBtn">Reset</button>
+                </div>
+
+                <div class="month-selector-inline">
+                    <div class="selector-group">
+                        <label for="yearSelect">Ano:</label>
+                        <select id="yearSelect"></select>
+                    </div>
+                    <div class="selector-group">
+                        <label for="monthSelect">Mês:</label>
+                        <select id="monthSelect"></select>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="page-title">SANTANA TEXTILES</div>
+
+        <div class="main-dashboard">
+            <div class="calendar-main-area">
+                <div class="weekdays-header">
+                    <div class="weekday weekday-dom">domingo</div>
+                    <div class="weekday weekday-seg">segunda</div>
+                    <div class="weekday weekday-ter">terça</div>
+                    <div class="weekday weekday-qua">quarta</div>
+                    <div class="weekday weekday-qui">quinta</div>
+                    <div class="weekday weekday-sex">sexta</div>
+                    <div class="weekday weekday-sab">sábado</div>
+                </div>
+                <div class="calendar-grid" id="calendarGrid"></div>
+            </div>
+
+            <div class="sidebar">
+                <div class="stock-section">
+                    <div class="stock-header">
+                        <div class="stock-title">Estoque Matéria-Prima</div>
+                        <div class="stock-legend">
+                            <div class="legend-item">
+                                <div class="legend-color status-alto"></div>
+                                <span>Alto</span>
+                            </div>
+                            <div class="legend-item">
+                                <div class="legend-color status-normal"></div>
+                                <span>Normal</span>
+                            </div>
+                            <div class="legend-item">
+                                <div class="legend-color status-baixo"></div>
+                                <span>Baixo</span>
+                            </div>
+                            <div class="legend-item">
+                                <div class="legend-color status-parada"></div>
+                                <span>Maq. Parada</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="stock-grid" id="stockGrid"></div>
+
+                    <table class="stock-values-table">
+                        <thead>
+                            <tr>
+                                <th>Materiais</th>
+                                <th>Baixo</th>
+                                <th>Normal</th>
+                                <th>Alto</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr><td>Filamento (kg)</td><td>100.000</td><td>150.000</td><td>200.000</td></tr>
+                            <tr><td>Fio Pes + Pue (kg)</td><td>20.000</td><td>30.000</td><td>40.000</td></tr>
+                            <tr><td>Algodão em Pluma (kg)</td><td>800.000</td><td>1.500.000</td><td>3.000.000</td></tr>
+                            <tr><td>Fio Algodão (kg)</td><td>200.000</td><td>250.000</td><td>300.000</td></tr>
+                            <tr><td>Fio Algodão + Pue (kg)</td><td>6.000</td><td>10.000</td><td>15.000</td></tr>
+                            <tr><td>Fio Urdido (kg)</td><td>2.000.000</td><td>2.700.000</td><td>5.000.000</td></tr>
+                            <tr><td>Urdume Tinto (m)</td><td>300.000</td><td>350.000</td><td>400.000</td></tr>
+                            <tr><td>Tecido Cru (m)</td><td>110.000</td><td>190.000</td><td>250.000</td></tr>
+                            <tr><td>Tecido Sanforizado (m)</td><td>34.000</td><td>60.000</td><td>91.000</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="verse-section">
+                    <p>"Tudo quanto fizerdes, fazei-o de todo o coração, como para o Senhor e não para homens."</p>
+                    <p>Colossenses 3:23</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal -->
+    <div class="modal" id="noteModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <div class="modal-title">Editar Anotação — Dia <span id="modalDay">?</span></div>
+                <div class="close-modal">&times;</div>
+            </div>
+            <div class="modal-body">
+                <textarea id="noteTextarea" placeholder="Digite sua anotação aqui..."></textarea>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" id="cancelNote">Cancelar</button>
+                <button class="btn btn-primary" id="saveNote">Salvar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Hidden file input for restore -->
+    <input type="file" id="restoreFile" accept=".json" style="display:none;">
+
+    <script>
+        // === INDEXEDDB SETUP (garantido antes de tudo) ===
+        const DB_NAME = 'SantanaTextilesDB';
+        const DB_VERSION = 1;
+        let db;
+
+        async function initDB() {
+            return new Promise((resolve, reject) => {
+                const request = indexedDB.open(DB_NAME, DB_VERSION);
+                request.onerror = () => reject(new Error('IndexedDB error'));
+                request.onsuccess = () => {
+                    db = request.result;
+                    resolve();
+                };
+                request.onupgradeneeded = (event) => {
+                    const db = event.target.result;
+                    if (!db.objectStoreNames.contains('notes')) {
+                        db.createObjectStore('notes', { keyPath: 'id' });
+                    }
+                    if (!db.objectStoreNames.contains('stockStatus')) {
+                        db.createObjectStore('stockStatus', { keyPath: 'id' });
+                    }
+                };
+            });
+        }
+
+        // === FUNÇÕES DE BANCO (todas seguras) ===
+        async function saveNote(id, content) {
+            if (!db) throw new Error('DB not initialized');
+            const tx = db.transaction(['notes'], 'readwrite');
+            await tx.objectStore('notes').put({ id, content });
+        }
+
+        async function getNote(id) {
+            if (!db) return '';
+            const tx = db.transaction(['notes'], 'readonly');
+            const req = tx.objectStore('notes').get(id);
+            return new Promise(resolve => req.onsuccess = () => resolve(req.result?.content || ''));
+        }
+
+        async function saveStockStatus(id, status) {
+            if (!db) throw new Error('DB not initialized');
+            const tx = db.transaction(['stockStatus'], 'readwrite');
+            await tx.objectStore('stockStatus').put({ id, status });
+        }
+
+        async function getStockStatus(id) {
+            if (!db) return 'normal';
+            const tx = db.transaction(['stockStatus'], 'readonly');
+            const req = tx.objectStore('stockStatus').get(id);
+            return new Promise(resolve => req.onsuccess = () => resolve(req.result?.status || 'normal'));
+        }
+
+        async function getAllNotes() {
+            if (!db) return [];
+            const tx = db.transaction(['notes'], 'readonly');
+            const req = tx.objectStore('notes').getAll();
+            return new Promise(resolve => req.onsuccess = () => resolve(req.result || []));
+        }
+
+        async function getAllStockStatus() {
+            if (!db) return [];
+            const tx = db.transaction(['stockStatus'], 'readonly');
+            const req = tx.objectStore('stockStatus').getAll();
+            return new Promise(resolve => req.onsuccess = () => resolve(req.result || []));
+        }
+
+        async function clearAllData() {
+            if (!db) return;
+            const tx1 = db.transaction(['notes'], 'readwrite');
+            await tx1.objectStore('notes').clear();
+            const tx2 = db.transaction(['stockStatus'], 'readwrite');
+            await tx2.objectStore('stockStatus').clear();
+        }
+
+        // === FERIADOS ===
+        const feriados = {};
+        function formatDate(year, month, day) {
+            return `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+        }
+
+        for (let year = 2026; year <= 2100; year++) {
+            feriados[formatDate(year, 1, 1)] = "Confraternização Universal";
+            feriados[formatDate(year, 4, 3)] = "Sexta-feira Santa";
+            feriados[formatDate(year, 4, 5)] = "Páscoa";
+            feriados[formatDate(year, 4, 21)] = "Tiradentes";
+            feriados[formatDate(year, 5, 1)] = "Dia do Trabalho";
+            feriados[formatDate(year, 6, 11)] = "Corpus Christi";
+            feriados[formatDate(year, 9, 7)] = "Independência do Brasil";
+            feriados[formatDate(year, 10, 12)] = "Nossa Senhora Aparecida";
+            feriados[formatDate(year, 11, 2)] = "Finados";
+            feriados[formatDate(year, 11, 15)] = "Proclamação da República";
+            feriados[formatDate(year, 12, 25)] = "Natal";
+
+            // CE
+            feriados[formatDate(year, 3, 25)] = "Aniversário do Ceará";
+            feriados[formatDate(year, 6, 24)] = "São João";
+            feriados[formatDate(year, 8, 13)] = "Padroeira do Ceará (N.S. da Assunção)";
+            feriados[formatDate(year, 12, 26)] = "Emancipação Política do Ceará";
+
+            // Fortaleza
+            feriados[formatDate(year, 8, 13)] = "Aniversário de Fortaleza";
+            feriados[formatDate(year, 6, 24)] = "São João (Fortaleza)";
+
+            // Horizonte
+            feriados[formatDate(year, 6, 13)] = "Santo Antônio (Padroeiro)";
+            feriados[formatDate(year, 6, 29)] = "São Pedro";
+            feriados[formatDate(year, 8, 15)] = "Nossa Senhora da Assunção (Padroeira)";
+            feriados[formatDate(year, 11, 20)] = "Consciência Negra";
+        }
+
+        // === UTILITÁRIOS ===
+        function getDaysInMonth(year, month) {
+            return new Date(year, month, 0).getDate();
+        }
+
+        function isWeekend(year, month, day) {
+            const d = new Date(year, month - 1, day);
+            return d.getDay() === 0 || d.getDay() === 6;
+        }
+
+        function isHoliday(year, month, day) {
+            return feriados[formatDate(year, month, day)] !== undefined;
+        }
+
+        // === POPULAR ANOS/MESES ===
+        function populateYears() {
+            const sel = document.getElementById('yearSelect');
+            for (let y = 2026; y <= 2100; y++) {
+                const opt = document.createElement('option');
+                opt.value = y;
+                opt.textContent = y;
+                sel.appendChild(opt);
+            }
+            sel.value = 2026;
+        }
+
+        function populateMonths() {
+            const sel = document.getElementById('monthSelect');
+            const names = ["Jan", "Fev", "Mar", "Abr", "Mai", "Jun",
+                         "Jul", "Ago", "Set", "Out", "Nov", "Dez"];
+            names.forEach((name, i) => {
+                const opt = document.createElement('option');
+                opt.value = i + 1;
+                opt.textContent = name;
+                sel.appendChild(opt);
+            });
+            sel.value = 2;
+        }
+
+        // === GERAR CALENDÁRIO ===
+        async function generateCalendar(year, month) {
+            const grid = document.getElementById('calendarGrid');
+            grid.innerHTML = '';
+
+            const firstDay = new Date(year, month - 1, 1);
+            const startDayOfWeek = firstDay.getDay();
+            const daysInMonth = getDaysInMonth(year, month);
+            const totalCells = 42;
+
+            for (let i = 0; i < totalCells; i++) {
+                const cell = document.createElement('div');
+                cell.className = 'calendar-cell';
+
+                const dayNumber = i - startDayOfWeek + 1;
+
+                if (dayNumber > 0 && dayNumber <= daysInMonth) {
+                    if (isWeekend(year, month, dayNumber)) cell.classList.add('weekend');
+                    if (isHoliday(year, month, dayNumber)) cell.classList.add('holiday');
+
+                    const numEl = document.createElement('div');
+                    numEl.className = 'day-number';
+                    numEl.textContent = dayNumber;
+                    cell.appendChild(numEl);
+
+                    const noteEl = document.createElement('div');
+                    noteEl.className = 'note';
+                    cell.appendChild(noteEl);
+
+                    const noteId = formatDate(year, month, dayNumber);
+                    const savedNote = await getNote(noteId);
+                    if (savedNote) noteEl.textContent = savedNote;
+
+                    cell.addEventListener('click', () => {
+                        openNoteModal(year, month, dayNumber, noteEl.textContent, noteId);
+                    });
+                } else {
+                    cell.style.backgroundColor = 'transparent';
+                    cell.style.cursor = 'default';
+                }
+
+                grid.appendChild(cell);
+            }
+        }
+
+        // === GERAR ESTOQUE — CORREÇÃO FINAL: eventos anexados APÓS initDB ===
+        async function generateStockGrid() {
+            const grid = document.getElementById('stockGrid');
+            grid.innerHTML = '';
+
+            const materials = [
+                "Filamento Pes Entrelaçadeira",
+                "Fio Pes + Pue Tecelagem",
+                "Algodão em Pluma Fiação",
+                "Fio Algodão Urdideira/Tecelagem",
+                "Fio Algodão + Pue Tecelagem",
+                "Fio Urdido Indigo",
+                "Urdume Tinto Tecelagem",
+                "Tecido Cru Acabamento",
+                "Tecido Sanforizado Revisão"
+            ];
+
+            // Cabeçalho
+            const headerRow = document.createElement('div');
+            headerRow.className = 'stock-row';
+            headerRow.innerHTML = `<div class="stock-material-cell">Materiais</div>`;
+            for (let d = 1; d <= 31; d++) {
+                headerRow.innerHTML += `<div class="stock-day-cell">${d}</div>`;
+            }
+            grid.appendChild(headerRow);
+
+            // Linhas
+            for (const mat of materials) {
+                const row = document.createElement('div');
+                row.className = 'stock-row';
+
+                const matCell = document.createElement('div');
+                matCell.className = 'stock-material-cell';
+                matCell.textContent = mat;
+                row.appendChild(matCell);
+
+                for (let d = 1; d <= 31; d++) {
+                    const dayCell = document.createElement('div');
+                    dayCell.className = 'stock-day-cell';
+
+                    const statusDot = document.createElement('div');
+                    statusDot.className = 'stock-status status-normal';
+
+                    const stockId = `${mat.replace(/[^a-zA-Z0-9\s]/g, '_')}_${d}`;
+                    statusDot.dataset.id = stockId;
+
+                    // Carregar status inicial
+                    const savedStatus = await getStockStatus(stockId);
+                    statusDot.className = `stock-status status-${savedStatus}`;
+
+                    // ✅ EVENTO ANEXADO COM DB GARANTIDO
+                    statusDot.addEventListener('click', async (e) => {
+                        const dot = e.currentTarget;
+                        const id = dot.dataset.id;
+                        let current;
+                        const cls = dot.className;
+                        if (cls.includes('status-alto')) current = 'alto';
+                        else if (cls.includes('status-normal')) current = 'normal';
+                        else if (cls.includes('status-baixo')) current = 'baixo';
+                        else if (cls.includes('status-parada')) current = 'parada';
+                        else current = 'normal';
+
+                        let next;
+                        if (current === 'alto') next = 'normal';
+                        else if (current === 'normal') next = 'baixo';
+                        else if (current === 'baixo') next = 'parada';
+                        else if (current === 'parada') next = 'alto';
+
+                        dot.className = `stock-status status-${next}`;
+                        try {
+                            await saveStockStatus(id, next);
+                        } catch (err) {
+                            console.error('Erro ao salvar:', err);
+                        }
+                    });
+
+                    dayCell.appendChild(statusDot);
+                    row.appendChild(dayCell);
+                }
+
+                grid.appendChild(row);
+            }
+        }
+
+        // === MODAL ===
+        let currentNoteId = null;
+        function openNoteModal(year, month, day, text, noteId) {
+            document.getElementById('modalDay').textContent = day;
+            document.getElementById('noteTextarea').value = text || '';
+            currentNoteId = noteId;
+            document.getElementById('noteModal').style.display = 'flex';
+        }
+
+        // === EXPORTAÇÃO E BACKUP ===
+        document.addEventListener('DOMContentLoaded', async () => {
+            try {
+                // ✅ 1. Inicializa DB primeiro
+                await initDB();
+                populateYears();
+                populateMonths();
+
+                // ✅ 2. Agora gera calendário e estoque (com db pronto)
+                const y = 2026;
+                const m = 2;
+                await generateCalendar(y, m);
+                await generateStockGrid();
+
+                // ✅ 3. Eventos de mudança
+                document.getElementById('yearSelect').addEventListener('change', async () => {
+                    const y = parseInt(document.getElementById('yearSelect').value);
+                    const m = parseInt(document.getElementById('monthSelect').value);
+                    await generateCalendar(y, m);
+                });
+
+                document.getElementById('monthSelect').addEventListener('change', async () => {
+                    const y = parseInt(document.getElementById('yearSelect').value);
+                    const m = parseInt(document.getElementById('monthSelect').value);
+                    await generateCalendar(y, m);
+                });
+
+                // ✅ 4. Botões de ação
+                document.getElementById('saveNote').addEventListener('click', async () => {
+                    const text = document.getElementById('noteTextarea').value.trim();
+                    if (currentNoteId) {
+                        await saveNote(currentNoteId, text);
+                        const cells = document.querySelectorAll('.calendar-cell');
+                        const target = Array.from(cells).find(c => {
+                            const num = c.querySelector('.day-number');
+                            return num && parseInt(num.textContent) === parseInt(document.getElementById('modalDay').textContent);
+                        });
+                        if (target) {
+                            const noteEl = target.querySelector('.note');
+                            noteEl.textContent = text;
+                        }
+                    }
+                    document.getElementById('noteModal').style.display = 'none';
+                });
+
+                document.getElementById('cancelNote').addEventListener('click', () => {
+                    document.getElementById('noteModal').style.display = 'none';
+                });
+
+                document.querySelector('.close-modal').addEventListener('click', () => {
+                    document.getElementById('noteModal').style.display = 'none';
+                });
+
+                // ✅ 5. Exportar XLSX
+                document.getElementById('exportXlsx').addEventListener('click', async () => {
+                    const notes = await getAllNotes();
+                    const stock = await getAllStockStatus();
+                    const wb = XLSX.utils.book_new();
+                    const ws1 = XLSX.utils.aoa_to_sheet([['Data', 'Anotação']].concat(notes.map(n => [n.id, n.content])));
+                    const ws2 = XLSX.utils.aoa_to_sheet([['Material_Dia', 'Status']].concat(stock.map(s => [s.id, s.status])));
+                    XLSX.utils.book_append_sheet(wb, ws1, 'Anotações');
+                    XLSX.utils.book_append_sheet(wb, ws2, 'Estoque');
+                    XLSX.writeFile(wb, `SantanaTextiles_${new Date().toISOString().slice(0,10)}.xlsx`);
+                });
+
+                // ✅ 6. Exportar PDF
+                document.getElementById('exportPdf').addEventListener('click', async () => {
+                    alert('Gerando PDF...');
+                    const { jsPDF } = window.jspdf;
+                    const canvas = await html2canvas(document.querySelector('.main-dashboard'), {
+                        backgroundColor: '#ffffff',
+                        scale: 0.7,
+                        useCORS: true,
+                        logging: false
+                    });
+                    const imgData = canvas.toDataURL('image/png');
+                    const pdf = new jsPDF('l', 'mm', 'a4');
+                    const imgWidth = 297;
+                    const pageHeight = 210;
+                    const imgHeight = (canvas.height * imgWidth) / canvas.width;
+                    let heightLeft = imgHeight;
+                    let position = 0;
+
+                    pdf.addImage(imgData, 'PNG', 0, position, imgWidth, imgHeight);
+                    heightLeft -= pageHeight;
+
+                    while (heightLeft >= 0) {
+                        position = heightLeft - imgHeight;
+                        pdf.addPage();
+                        pdf.addImage(imgData, 'PNG', 0, position, imgWidth, imgHeight);
+                        heightLeft -= pageHeight;
+                    }
+
+                    pdf.save(`SantanaTextiles_${new Date().toISOString().slice(0,10)}.pdf`);
+                });
+
+                // ✅ 7. Backup
+                document.getElementById('backupBtn').addEventListener('click', async () => {
+                    const notes = await getAllNotes();
+                    const stock = await getAllStockStatus();
+                    const data = { notes, stock, timestamp: new Date().toISOString() };
+                    const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+                    const url = URL.createObjectURL(blob);
+                    const a = document.createElement('a');
+                    a.href = url;
+                    a.download = `santana_backup_${new Date().toISOString().slice(0,10)}.json`;
+                    document.body.appendChild(a);
+                    a.click();
+                    document.body.removeChild(a);
+                    URL.revokeObjectURL(url);
+                });
+
+                // ✅ 8. Restaurar (CORRIGIDO)
+document.getElementById('restoreBtn').addEventListener('click', () => {
+    document.getElementById('restoreFile').click();
+});
+
+document.getElementById('restoreFile').addEventListener('change', async (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = async (event) => {
+        try {
+            const data = JSON.parse(event.target.result);
+            
+            // ✅ CORREÇÃO: verifica 'notes' e 'stock' (não 'stockStatus')
+            if (!Array.isArray(data.notes) || !Array.isArray(data.stock)) {
+                throw new Error('Arquivo inválido: esperado { "notes": [...], "stock": [...] }');
+            }
+
+            await clearAllData();
+
+            // Salvar notas
+            for (const note of data.notes) {
+                await saveNote(note.id, note.content);
+            }
+
+            // Salvar estoque — usa 'stock', não 'stockStatus'
+            for (const status of data.stock) {
+                await saveStockStatus(status.id, status.status);
+            }
+
+            alert('Backup restaurado com sucesso!');
+            
+            // Recarregar interface
+            const y = parseInt(document.getElementById('yearSelect').value);
+            const m = parseInt(document.getElementById('monthSelect').value);
+            await generateCalendar(y, m);
+            await generateStockGrid();
+
+        } catch (err) {
+            console.error('Erro ao restaurar:', err);
+            alert('Erro ao restaurar: ' + (err.message || 'Arquivo corrompido ou formato incorreto'));
+        }
+    };
+    reader.readAsText(file);
+    e.target.value = '';
+});
+
+                // ✅ 9. Reset
+                document.getElementById('resetBtn').addEventListener('click', async () => {
+                    if (confirm('Resetar todos os dados?')) {
+                        await clearAllData();
+                        alert('Dados resetados!');
+                        const y = parseInt(document.getElementById('yearSelect').value);
+                        const m = parseInt(document.getElementById('monthSelect').value);
+                        await generateCalendar(y, m);
+                        await generateStockGrid();
+                    }
+                });
+
+                // ✅ 10. Theme toggle
+                const themeToggle = document.getElementById('themeToggle');
+                const html = document.documentElement;
+                const savedTheme = localStorage.getItem('theme') || 'light';
+                if (savedTheme === 'dark') html.setAttribute('data-theme', 'dark');
+                themeToggle?.addEventListener('click', () => {
+                    const curr = html.getAttribute('data-theme') || 'light';
+                    const next = curr === 'dark' ? 'light' : 'dark';
+                    html.setAttribute('data-theme', next);
+                    localStorage.setItem('theme', next);
+                });
+
+            } catch (error) {
+                console.error('Erro crítico:', error);
+                alert('Falha ao carregar o sistema. Verifique o console.');
+            }
+        });
+    </script>
+</body>
+</html>
